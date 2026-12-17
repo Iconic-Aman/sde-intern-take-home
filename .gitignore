@@ -1,3 +1,4 @@
 Instructions.md
 .env
 .env*
+app/__pycache__
