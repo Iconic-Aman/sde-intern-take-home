@@ -54,3 +54,22 @@ class GetProgressArgs(BaseModel):
 class SearchFaqsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(..., min_length=1)
+
+
+class RescheduleSessionArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    session_id: str = Field(..., min_length=1)
+    new_datetime: str = Field(..., min_length=1)
+
+
+class EscalateToCoachArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    student_id: str = Field(..., min_length=1)
+    reason: str = Field(..., min_length=1, max_length=200)
+    summary: str = Field(..., min_length=1, max_length=2000)
+
+
+class LogFeedbackArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    student_id: str = Field(..., min_length=1)
+    text: str = Field(..., min_length=1, max_length=2000)

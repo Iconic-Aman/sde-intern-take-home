@@ -2,27 +2,16 @@ import re
 from typing import Any, Callable
 from pydantic import BaseModel
 
+from app.action_tools import ToolError, escalate_to_coach, format_session, log_feedback, reschedule_session
 from app.clock import parse_date, parse_dt
 from app.data import DataStore
 from app.permissions import allowed_student_ids, can_access, is_valid_caller
-from app.schemas import ErrorCode, GetProgressArgs, GetRoadmapArgs, ListSessionsArgs, ListStudentsArgs, SearchFaqsArgs
+from app.schemas import (
+    EscalateToCoachArgs, GetProgressArgs, GetRoadmapArgs, ListSessionsArgs,
+    ListStudentsArgs, LogFeedbackArgs, RescheduleSessionArgs, SearchFaqsArgs,
+)
 
 _STOPWORDS = {"a", "an", "the", "is", "are", "how", "what", "when", "where", "who", "do", "does", "can", "i", "my", "to", "of", "in", "for", "on", "with"}
-
-
-class ToolError(Exception):
-    def __init__(self, code: ErrorCode, message: str) -> None:
-        self.code = code
-        self.message = message
-
-
-def _format_session(s: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "session_id": s["session_id"], "student_id": s["student_id"],
-        "type": s["type"], "mentor_name": s["mentor_name"], "start": s["start"],
-        "duration_min": s["duration_min"], "status": s["status"],
-        "summary": s.get("summary_for_family"),
-    }
 
 
 def list_students(store: DataStore, caller_id: str, role: str, args: ListStudentsArgs) -> dict[str, Any]:
@@ -56,7 +45,7 @@ def list_sessions(store: DataStore, caller_id: str, role: str, args: ListSession
     elif args.status == "past":
         items = [s for s in items if parse_dt(s["start"]) < store.now]
     items.sort(key=lambda s: parse_dt(s["start"]))
-    return {"sessions": [_format_session(s) for s in items]}
+    return {"sessions": [format_session(s) for s in items]}
 
 
 def get_progress(store: DataStore, caller_id: str, role: str, args: GetProgressArgs) -> dict[str, Any]:
@@ -103,10 +92,13 @@ def search_faqs(store: DataStore, caller_id: str, role: str, args: SearchFaqsArg
     return {"results": [x[2] for x in scored]}
 
 
-TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Callable[..., dict[str, Any]]]] = {
-    "list_students": (ListStudentsArgs, list_students),
-    "get_roadmap": (GetRoadmapArgs, get_roadmap),
-    "list_sessions": (ListSessionsArgs, list_sessions),
-    "get_progress": (GetProgressArgs, get_progress),
-    "search_faqs": (SearchFaqsArgs, search_faqs),
+TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Callable[..., dict[str, Any]], str]] = {
+    "list_students": (ListStudentsArgs, list_students, "Call first when you do not know student_id. Returns students in caller's scope (optional case-insensitive name filter). Errors: forbidden (invalid caller/role)."),
+    "get_roadmap": (GetRoadmapArgs, get_roadmap, "Get goals and milestones for student_id. Errors: forbidden (out of scope or unknown id), not_found (no roadmap on file), invalid_request (missing student_id)."),
+    "list_sessions": (ListSessionsArgs, list_sessions, "List mentor/coach sessions for student_id, sorted earliest-first. Pass status='upcoming' or 'past' (compared to current time) or omit for all. Errors: forbidden, invalid_request."),
+    "get_progress": (GetProgressArgs, get_progress, "Get dated progress entries for student_id, optionally filtered by inclusive YYYY-MM-DD 'from'/'to' dates. Errors: forbidden, invalid_request (bad date or from > to)."),
+    "search_faqs": (SearchFaqsArgs, search_faqs, "Search program FAQs by keywords; newest updated_at ranks first on same topic. Errors: forbidden, invalid_request (empty query), not_found (no matching FAQ)."),
+    "reschedule_session": (RescheduleSessionArgs, reschedule_session, "Move an upcoming scheduled session_id to new_datetime (ISO 8601; IST assumed if no timezone). Errors: forbidden (unknown/out-of-scope session), invalid_request (past/cancelled/completed, non-future time, or clash)."),
+    "escalate_to_coach": (EscalateToCoachArgs, escalate_to_coach, "Create an action-log task for student_id's assigned coach with short reason and summary. Errors: forbidden, invalid_request (empty/too-long text), not_found (no coach assigned)."),
+    "log_feedback": (LogFeedbackArgs, log_feedback, "Record feedback or a complaint about student_id as plain data in the action log. Errors: forbidden, invalid_request (empty/too-long text)."),
 }
