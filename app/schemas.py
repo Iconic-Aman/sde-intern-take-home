@@ -36,3 +36,21 @@ class ListStudentsArgs(BaseModel):
 class GetRoadmapArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     student_id: str = Field(..., min_length=1)
+
+
+class ListSessionsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    student_id: str = Field(..., min_length=1)
+    status: Literal["upcoming", "past"] | None = None
+
+
+class GetProgressArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    student_id: str = Field(..., min_length=1)
+    from_date: str | None = Field(default=None, alias="from")
+    to_date: str | None = Field(default=None, alias="to")
+
+
+class SearchFaqsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(..., min_length=1)

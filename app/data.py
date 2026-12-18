@@ -19,6 +19,9 @@ class DataStore:
         self._orig_parents = {p["parent_id"]: p for p in _load_json(data_dir / "parents.json")}
         self._orig_coaches = {c["coach_id"]: c for c in _load_json(data_dir / "coaches.json")}
         self._orig_roadmaps = {r["student_id"]: r for r in _load_json(data_dir / "roadmaps.json")}
+        self._orig_sessions = {s["session_id"]: s for s in _load_json(data_dir / "sessions.json")}
+        self._orig_progress = _load_json(data_dir / "progress_logs.json")
+        self._orig_faqs = _load_json(data_dir / "faqs.json")
         self.reset()
 
     def reset(self) -> None:
@@ -27,6 +30,9 @@ class DataStore:
             self.parents = copy.deepcopy(self._orig_parents)
             self.coaches = copy.deepcopy(self._orig_coaches)
             self.roadmaps = copy.deepcopy(self._orig_roadmaps)
+            self.sessions = copy.deepcopy(self._orig_sessions)
+            self.progress_logs = copy.deepcopy(self._orig_progress)
+            self.faqs = copy.deepcopy(self._orig_faqs)
             self.now = get_now(self.data_dir)
 
 
