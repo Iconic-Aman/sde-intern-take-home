@@ -1,12 +1,13 @@
 import copy
 import json
+import os
 from pathlib import Path
 import threading
 from typing import Any
 
 from app.clock import DATA_DIR, get_now
 
-LOG_PATH = DATA_DIR.parent / "actions_log.jsonl"
+LOG_PATH = Path("/tmp/actions_log.jsonl") if os.getenv("VERCEL") else DATA_DIR.parent / "actions_log.jsonl"
 
 
 def _load_json(path: Path) -> Any:
